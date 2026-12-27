@@ -1,0 +1,28 @@
+name: Update live artwork
+on:
+  schedule:
+    - cron: '30 0 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [scripts/**, fonts/**, .github/workflows/artwork.yml]
+permissions:
+  contents: write
+concurrency: artwork
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: node scripts/build.mjs live
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      # Published to its own branch, so main's history stays clean
+      - name: Publish to the output branch
+        run: |
+          cd output
+          git init -q -b output
+          git add .
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -qm 'Update live artwork'
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" output
